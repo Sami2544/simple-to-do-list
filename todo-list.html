@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do List</title>
+
+  <style>
+    /* A neutral page background keeps the task card easy to read. */
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      background: #f2f3f5;
+      color: #222;
+      font-family: Arial, sans-serif;
+    }
+
+    /* The centered card groups the form and task list into one application area. */
+    .todo-card {
+      box-sizing: border-box;
+      width: min(100%, 520px);
+      margin: 0 auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 26px;
+    }
+
+    /* The flexible form keeps the text box and Add button aligned. */
+    .task-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .task-input {
+      box-sizing: border-box;
+      flex: 1;
+      min-width: 0;
+      padding: 9px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 5px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #82b7ff;
+      outline-offset: 2px;
+    }
+
+    .add-button {
+      background: #4caf50;
+    }
+
+    .add-button:hover {
+      background: #3f9843;
+    }
+
+    .task-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 5px 0;
+    }
+
+    .task-checkbox {
+      margin: 2px 0 0;
+    }
+
+    .task-text {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    /* Completed state is visually distinct and remains understandable as text. */
+    .task-item.is-complete .task-text {
+      color: #888;
+      text-decoration: line-through;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .edit-button,
+    .remove-button {
+      padding: 4px 9px;
+      background: #e74c3c;
+    }
+
+    .edit-button:hover,
+    .remove-button:hover {
+      background: #c93b2d;
+    }
+
+    @media (max-width: 420px) {
+      .task-item {
+        flex-wrap: wrap;
+      }
+
+      .task-text {
+        min-width: calc(100% - 30px);
+      }
+
+      .task-actions {
+        margin-left: 23px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="todo-card">
+    <h1>To-Do List</h1>
+
+    <form class="task-form" id="taskForm">
+      <label for="newTaskInput" class="visually-hidden">Enter new task</label>
+      <input
+        class="task-input"
+        id="newTaskInput"
+        type="text"
+        placeholder="Enter new task"
+        autocomplete="off"
+        required
+      >
+      <button class="add-button" type="submit">Add Task</button>
+    </form>
+
+    <ul class="task-list" id="taskList" aria-label="To-do tasks"></ul>
+  </main>
+
+  <script>
+    const taskForm = document.querySelector("#taskForm");
+    const newTaskInput = document.querySelector("#newTaskInput");
+    const taskList = document.querySelector("#taskList");
+
+    // The array is the application's task state; rendering keeps the page in sync with it.
+    const tasks = [
+      { id: 1, text: "Finish CS2205 programming assignment", completed: true },
+      { id: 2, text: "Buy vegetables", completed: false }
+    ];
+    let nextTaskId = 3;
+
+    // This visually hides a label while keeping the input accessible to screen readers.
+    const hiddenLabelStyle = document.createElement("style");
+    hiddenLabelStyle.textContent = `
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    `;
+    document.head.append(hiddenLabelStyle);
+
+    function renderTasks() {
+      // Rebuilding from state ensures the displayed tasks reflect the latest changes.
+      taskList.replaceChildren();
+
+      tasks.forEach((task) => {
+        const taskItem = document.createElement("li");
+        taskItem.className = "task-item";
+        taskItem.dataset.taskId = String(task.id);
+
+        if (task.completed) {
+          taskItem.classList.add("is-complete");
+        }
+
+        const checkbox = document.createElement("input");
+        checkbox.className = "task-checkbox";
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.setAttribute("aria-label", `Mark "${task.text}" complete`);
+
+        const taskText = document.createElement("span");
+        taskText.className = "task-text";
+        // textContent treats user-entered text as text rather than executable HTML.
+        taskText.textContent = task.text;
+
+        const actions = document.createElement("div");
+        actions.className = "task-actions";
+
+        const editButton = document.createElement("button");
+        editButton.className = "edit-button";
+        editButton.type = "button";
+        editButton.dataset.action = "edit";
+        editButton.textContent = "Edit";
+        editButton.setAttribute("aria-label", `Edit "${task.text}"`);
+
+        const removeButton = document.createElement("button");
+        removeButton.className = "remove-button";
+        removeButton.type = "button";
+        removeButton.dataset.action = "remove";
+        removeButton.textContent = "Remove";
+        removeButton.setAttribute("aria-label", `Remove "${task.text}"`);
+
+        actions.append(editButton, removeButton);
+        taskItem.append(checkbox, taskText, actions);
+        taskList.append(taskItem);
+      });
+    }
+
+    // Submitting the form adds a task and also supports pressing Enter in the input.
+    taskForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const taskText = newTaskInput.value.trim();
+      if (!taskText) return;
+
+      tasks.push({
+        id: nextTaskId++,
+        text: taskText,
+        completed: false
+      });
+
+      renderTasks();
+      taskForm.reset();
+      newTaskInput.focus();
+    });
+
+    // One parent listener handles clicks on all current and future task buttons.
+    taskList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+
+      const taskItem = button.closest(".task-item");
+      const taskId = Number(taskItem.dataset.taskId);
+      const task = tasks.find((item) => item.id === taskId);
+      if (!task) return;
+
+      if (button.dataset.action === "remove") {
+        const taskIndex = tasks.findIndex((item) => item.id === taskId);
+        tasks.splice(taskIndex, 1);
+        renderTasks();
+      }
+
+      if (button.dataset.action === "edit") {
+        // The browser prompt provides the requested OK and Cancel controls.
+        const updatedText = window.prompt("Edit task:", task.text);
+
+        // Cancel returns null; blank edits are ignored so tasks are not erased accidentally.
+        if (updatedText === null || updatedText.trim() === "") return;
+
+        task.text = updatedText.trim();
+        renderTasks();
+      }
+    });
+
+    // A delegated change listener updates completion state for any task checkbox.
+    taskList.addEventListener("change", (event) => {
+      if (!event.target.matches(".task-checkbox")) return;
+
+      const taskItem = event.target.closest(".task-item");
+      const taskId = Number(taskItem.dataset.taskId);
+      const task = tasks.find((item) => item.id === taskId);
+      if (!task) return;
+
+      task.completed = event.target.checked;
+      renderTasks();
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>
